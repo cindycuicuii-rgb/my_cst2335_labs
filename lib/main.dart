@@ -54,34 +54,31 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  var _counter = 0.0;
+  final TextEditingController loginController =
+  TextEditingController();
 
-  var myFontSize = 30.0;
+  final TextEditingController passwordController =
+  TextEditingController();
 
-  TextStyle myFontStyle = TextStyle(fontSize: 30.0);
+  String imageSource = "images/question-mark.png";
 
-  void _incrementCounter() {
+
+  void login() {
+
+    String password = passwordController.text;
+
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      if (_counter < 99) {
-        _counter++;
-        myFontSize = _counter;
-        myFontStyle = TextStyle(fontSize: myFontSize);
+
+      if(password == "ASDF") {
+        imageSource = "images/light-bulb.png";
+
+      }
+      else {
+        imageSource = "images/stop-sign.png";
       }
     });
   }
 
-  void _setNewValue(double value) {
-    setState(() {
-      _counter = value;
-      myFontSize = value;
-      myFontStyle = TextStyle(fontSize: myFontSize);
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,27 +117,45 @@ class _MyHomePageState extends State<MyHomePage> {
           // wireframe for each widget.
           mainAxisAlignment: .center,
           children: [
-            Text(
-              'You have pushed the button this many times:',
-              style: myFontStyle,
+            Padding(
+              padding: EdgeInsets.all(10),
+              child: TextField(
+                controller: loginController,
+                decoration: InputDecoration(
+                  labelText: "Login name",
+                ),
+              ),
             ),
-            Text(
-              '$_counter',
-              style: myFontStyle,
+
+            Padding(
+              padding: EdgeInsets.all(10),
+              child: TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: "Password",
+                ),
+              ),
             ),
-            Slider(
-              value: _counter,
-              min: 0.0,
-              max: 100.0,
-              onChanged: _setNewValue,
+
+            Padding(
+              padding: EdgeInsets.all(10),
+              child: ElevatedButton(
+                onPressed: login,
+                child: Text("Login"),
+              ),
+            ),
+
+            Semantics(
+              label: "Question Mark Image",
+              child: Image.asset(
+                imageSource,
+                width: 300,
+                height: 300,
+              ),
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
       ),
     );
   }
