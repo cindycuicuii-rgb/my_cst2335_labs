@@ -1,8 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:encrypted_shared_preferences/encrypted_shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   runApp(const MyApp());
+}
+
+class DataRepository {
+  static final EncryptedSharedPreferences encryptedPrefs =
+  EncryptedSharedPreferences();
+
+  static String firstName = "";
+  static String lastName = "";
+  static String phoneNumber = "";
+  static String emailAddress = "";
+
+  static Future<void> loadData() async {
+    firstName = await encryptedPrefs.getString("firstName");
+    lastName = await encryptedPrefs.getString("lastName");
+    phoneNumber = await encryptedPrefs.getString("phoneNumber");
+    emailAddress = await encryptedPrefs.getString("emailAddress");
+  }
+
+  static Future<void> saveData() async {
+    await encryptedPrefs.setString("firstName", firstName);
+    await encryptedPrefs.setString("lastName", lastName);
+    await encryptedPrefs.setString("phoneNumber", phoneNumber);
+    await encryptedPrefs.setString("emailAddress", emailAddress);
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -11,11 +36,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Week 4 Lab',
+      title: 'Week 5 Lab',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: const MyHomePage(title: 'Week 4 Login Page'),
+      home: const MyHomePage(title: 'Week 5 Login Page'),
     );
   }
 }
@@ -42,6 +67,7 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     loadSavedLogin();
+    DataRepository.loadData();
   }
 
   void loadSavedLogin() async {
@@ -99,6 +125,9 @@ class _MyHomePageState extends State<MyHomePage> {
                 );
 
                 Navigator.pop(context);
+                if (passwordController.text == "ASDF") {
+                  goToProfilePage();
+                }
               },
               child: const Text("Yes"),
             ),
@@ -107,12 +136,30 @@ class _MyHomePageState extends State<MyHomePage> {
                 await encryptedPrefs.clear();
 
                 Navigator.pop(context);
+                if (passwordController.text == "ASDF") {
+                  goToProfilePage();
+                }
               },
               child: const Text("No"),
             ),
           ],
         );
       },
+    );
+  }
+
+  void goToProfilePage() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("Welcome Back ${loginController.text}"),
+      ),
+    );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ProfilePage(loginName: loginController.text),
+      ),
     );
   }
 
@@ -167,6 +214,156 @@ class _MyHomePageState extends State<MyHomePage> {
                 width: 300,
                 height: 300,
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ProfilePage extends StatefulWidget {
+  const ProfilePage({super.key, required this.loginName});
+
+  final String loginName;
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final TextEditingController firstNameController = TextEditingController();
+  final TextEditingController lastNameController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+
+    firstNameController.text = DataRepository.firstName;
+    lastNameController.text = DataRepository.lastName;
+    phoneController.text = DataRepository.phoneNumber;
+    emailController.text = DataRepository.emailAddress;
+
+    firstNameController.addListener(saveProfileData);
+    lastNameController.addListener(saveProfileData);
+    phoneController.addListener(saveProfileData);
+    emailController.addListener(saveProfileData);
+  }
+
+  void saveProfileData() {
+    DataRepository.firstName = firstNameController.text;
+    DataRepository.lastName = lastNameController.text;
+    DataRepository.phoneNumber = phoneController.text;
+    DataRepository.emailAddress = emailController.text;
+
+    DataRepository.saveData();
+  }
+
+  void openUrl(String urlText) async {
+    Uri url = Uri.parse(urlText);
+
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url);
+    } else {
+      showDialog(
+        context: context,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            title: const Text("URL not supported"),
+            content: Text("$urlText is not supported on this device."),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                child: const Text("OK"),
+              ),
+            ],
+          );
+        },
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    firstNameController.dispose();
+    lastNameController.dispose();
+    phoneController.dispose();
+    emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Profile Page"),
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          children: [
+            Text(
+              "Welcome Back ${widget.loginName}",
+              style: const TextStyle(fontSize: 22),
+            ),
+            TextField(
+              controller: firstNameController,
+              decoration: const InputDecoration(
+                labelText: "First Name",
+              ),
+            ),
+            TextField(
+              controller: lastNameController,
+              decoration: const InputDecoration(
+                labelText: "Last Name",
+              ),
+            ),
+            Row(
+              children: [
+                Flexible(
+                  child: TextField(
+                    controller: phoneController,
+                    decoration: const InputDecoration(
+                      labelText: "Phone Number",
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    openUrl("tel:${phoneController.text}");
+                  },
+                  child: const Icon(Icons.phone),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    openUrl("sms:${phoneController.text}");
+                  },
+                  child: const Icon(Icons.sms),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Flexible(
+                  child: TextField(
+                    controller: emailController,
+                    decoration: const InputDecoration(
+                      labelText: "Email Address",
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    openUrl("mailto:${emailController.text}");
+                  },
+                  child: const Icon(Icons.mail),
+                ),
+              ],
             ),
           ],
         ),
