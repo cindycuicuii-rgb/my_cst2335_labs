@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'app_database.dart';
+import 'shopping_item.dart';
+import 'shopping_item_dao.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -27,8 +31,67 @@ class _MyHomePageState extends State<MyHomePage> {
   final TextEditingController itemController = TextEditingController();
   final TextEditingController quantityController = TextEditingController();
 
-  List<String> items = [];
-  List<String> quantities = [];
+  List<ShoppingItem> shoppingItems = [];
+
+  late AppDatabase database;
+  late ShoppingItemDao shoppingItemDao;
+
+  int nextId = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    openDatabase();
+  }
+
+  void openDatabase() async {
+    database = await $FloorAppDatabase
+        .databaseBuilder('shopping_database.db')
+        .build();
+
+    shoppingItemDao = database.shoppingItemDao;
+
+    List<ShoppingItem> savedItems =
+    await shoppingItemDao.getAllShoppingItems();
+
+    setState(() {
+      shoppingItems = savedItems;
+
+      for (ShoppingItem item in shoppingItems) {
+        if (item.id >= nextId) {
+          nextId = item.id + 1;
+        }
+      }
+    });
+  }
+
+  void addItem() async {
+    String itemName = itemController.text;
+    String quantity = quantityController.text;
+
+    if (itemName.isNotEmpty && quantity.isNotEmpty) {
+      ShoppingItem newItem =
+      ShoppingItem(nextId, itemName, quantity);
+
+      await shoppingItemDao.insertShoppingItem(newItem);
+
+      setState(() {
+        shoppingItems.add(newItem);
+        nextId++;
+      });
+
+      itemController.text = "";
+      quantityController.text = "";
+    }
+  }
+
+  Future<void> deleteItem(ShoppingItem item) async {
+    await shoppingItemDao.deleteShoppingItem(item);
+
+    setState(() {
+      shoppingItems.remove(item);
+    });
+  }
 
   Widget ListPage() {
     return Column(
@@ -54,27 +117,21 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
             ),
             ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  items.add(itemController.text);
-                  quantities.add(quantityController.text);
-
-                  itemController.text = "";
-                  quantityController.text = "";
-                });
-              },
+              onPressed: addItem,
               child: const Text("Add"),
             ),
           ],
         ),
         Expanded(
-          child: items.isEmpty
+          child: shoppingItems.isEmpty
               ? const Center(
             child: Text("There are no items in the list"),
           )
               : ListView.builder(
-            itemCount: items.length,
+            itemCount: shoppingItems.length,
             itemBuilder: (context, rowNum) {
+              ShoppingItem item = shoppingItems[rowNum];
+
               return GestureDetector(
                 onLongPress: () {
                   showDialog(
@@ -93,11 +150,8 @@ class _MyHomePageState extends State<MyHomePage> {
                             child: const Text("No"),
                           ),
                           TextButton(
-                            onPressed: () {
-                              setState(() {
-                                items.removeAt(rowNum);
-                                quantities.removeAt(rowNum);
-                              });
+                            onPressed: () async {
+                              await deleteItem(item);
                               Navigator.pop(context);
                             },
                             child: const Text("Yes"),
@@ -111,7 +165,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   padding: const EdgeInsets.all(4.0),
                   child: Center(
                     child: Text(
-                      "${rowNum + 1}: ${items[rowNum]}  quantity: ${quantities[rowNum]}",
+                      "${rowNum + 1}: ${item.itemName}  quantity: ${item.quantity}",
                     ),
                   ),
                 ),
@@ -128,7 +182,7 @@ class _MyHomePageState extends State<MyHomePage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Flutter Demo Home Page"),
-        backgroundColor: Colors.purple[100],
+        backgroundColor: Colors.purpleAccent,
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
