@@ -33,6 +33,8 @@ class _MyHomePageState extends State<MyHomePage> {
 
   List<ShoppingItem> shoppingItems = [];
 
+  ShoppingItem? selectedItem;
+
   late AppDatabase database;
   late ShoppingItemDao shoppingItemDao;
 
@@ -90,10 +92,11 @@ class _MyHomePageState extends State<MyHomePage> {
 
     setState(() {
       shoppingItems.remove(item);
+      selectedItem = null;
     });
   }
 
-  Widget ListPage() {
+  Widget listPage() {
     return Column(
       children: [
         Row(
@@ -132,49 +135,96 @@ class _MyHomePageState extends State<MyHomePage> {
             itemBuilder: (context, rowNum) {
               ShoppingItem item = shoppingItems[rowNum];
 
-              return GestureDetector(
-                onLongPress: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) {
-                      return AlertDialog(
-                        title: const Text("Delete item"),
-                        content: const Text(
-                          "Do you want to delete this item?",
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                            },
-                            child: const Text("No"),
-                          ),
-                          TextButton(
-                            onPressed: () async {
-                              await deleteItem(item);
-                              Navigator.pop(context);
-                            },
-                            child: const Text("Yes"),
-                          ),
-                        ],
-                      );
-                    },
-                  );
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(4.0),
-                  child: Center(
-                    child: Text(
-                      "${rowNum + 1}: ${item.itemName}  quantity: ${item.quantity}",
-                    ),
-                  ),
+              return ListTile(
+                title: Text(
+                  "${rowNum + 1}: ${item.itemName}  quantity: ${item.quantity}",
                 ),
+                onTap: () {
+                  setState(() {
+                    selectedItem = item;
+                  });
+                },
               );
             },
           ),
         ),
       ],
     );
+  }
+
+  Widget detailsPage() {
+    if (selectedItem == null) {
+      return const Center(
+        child: Text(
+          "Select an item",
+          style: TextStyle(fontSize: 20),
+        ),
+      );
+    }
+
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            "Item: ${selectedItem!.itemName}",
+            style: const TextStyle(fontSize: 20),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            "Quantity: ${selectedItem!.quantity}",
+            style: const TextStyle(fontSize: 20),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            "Database ID: ${selectedItem!.id}",
+            style: const TextStyle(fontSize: 20),
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                selectedItem = null;
+              });
+            },
+            child: const Text("Close"),
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton(
+            onPressed: () {
+              deleteItem(selectedItem!);
+            },
+            child: const Text("Delete"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget reactiveLayout() {
+    var size = MediaQuery.of(context).size;
+    var height = size.height;
+    var width = size.width;
+
+    if ((width > height) && (width > 720)) {
+      return Row(
+        children: [
+          Expanded(
+            child: listPage(),
+          ),
+          const VerticalDivider(),
+          Expanded(
+            child: detailsPage(),
+          ),
+        ],
+      );
+    } else {
+      if (selectedItem == null) {
+        return listPage();
+      } else {
+        return detailsPage();
+      }
+    }
   }
 
   @override
@@ -186,7 +236,7 @@ class _MyHomePageState extends State<MyHomePage> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: ListPage(),
+        child: reactiveLayout(),
       ),
     );
   }
